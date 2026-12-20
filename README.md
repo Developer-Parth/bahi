@@ -21,6 +21,13 @@ shop device ──sign──► local IndexedDB ──push──► FastAPI ─�
 | `model/` | A small model trained in the repo (numpy, no framework) that turns a shop note into a ledger entry |
 | `api/tests/` | 34 tests, including a convergence property test across three devices |
 
+## Live
+
+- App: https://bahi-six.vercel.app
+- API: https://bahi-eozx.onrender.com/docs
+
+Both are on free tiers. The API sleeps when idle, so the first request after a quiet spell takes about half a minute; after that it is quick. The database is a dedicated `bahi` database on a free Neon Postgres instance.
+
 ## Run it
 
 ```bash
