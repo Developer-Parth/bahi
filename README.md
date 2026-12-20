@@ -26,6 +26,10 @@ shop device ──sign──► local IndexedDB ──push──► FastAPI ─�
 - App: https://bahi-six.vercel.app
 - API: https://bahi-eozx.onrender.com/docs
 
+![The app at 1440px](docs/screenshot-desktop.png)
+
+![The app at 390px](docs/screenshot-mobile.png)
+
 Both are on free tiers. The API sleeps when idle, so the first request after a quiet spell takes about half a minute; after that it is quick. The database is a dedicated `bahi` database on a free Neon Postgres instance.
 
 ## Run it
