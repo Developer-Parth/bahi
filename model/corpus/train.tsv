@@ -1,0 +1,216 @@
+sale	chai 40
+sale	2 kilo cheeni 90
+sale	sabun 35
+sale	biscuit packet 20
+sale	doodh 60
+sale	namkeen 120
+sale	chawal 5 kilo 350
+sale	tel 1 litre 180
+sale	masala 45
+sale	shampoo sachet 10
+sale	sale 250
+sale	cash sale 500
+sale	aaj ki bikri 1200
+sale	sabzi 80
+sale	anda 12 piece 96
+sale	maggi 4 packet 56
+sale	cold drink 2 bottle 80
+sale	toothpaste 95
+sale	detergent 220
+sale	sugar 1 kg 45
+sale	sale cash 300
+sale	doodh 2 litre 120
+sale	parle g 10
+sale	mirchi 30
+sale	haldi 25
+sale	sabun 3 piece 105
+sale	aata 10 kilo 420
+sale	chips 20
+upi_sale	upi se 500 aaya
+upi_sale	gpay 250
+upi_sale	phonepe 300 received
+upi_sale	paytm se 180
+upi_sale	upi 1200
+upi_sale	scan karke 400 diya
+upi_sale	upi payment 90
+upi_sale	online payment 750
+upi_sale	qr se 300
+upi_sale	upi received 150
+upi_sale	gpay aaya 60
+upi_sale	phonepe 1000
+upi_sale	upi se 220
+upi_sale	scan pay 500
+upi_sale	upi 45
+upi_sale	google pay 350
+upi_sale	upi transfer 800
+upi_sale	paytm qr 120
+upi_sale	upi se bikri 640
+upi_sale	online 240
+upi_sale	upi 1500
+upi_sale	scan kiya 90
+upi_sale	upi se paisa aaya 320
+upi_sale	gpay se 700
+upi_sale	phonepe se 55
+upi_sale	qr code se 275
+upi_sale	upi app 130
+udhaar	ramesh ko udhaar 500
+udhaar	suresh udhaar 300
+udhaar	udhaar diya 200
+udhaar	raju ke naam 400 udhaar
+udhaar	credit sale 800
+udhaar	udhaar 150
+udhaar	mohan ko 250 udhaar
+udhaar	baki 600
+udhaar	udhaar par diya 1000
+udhaar	sharma ji udhaar 350
+udhaar	udhaar me 180
+udhaar	credit pe 900
+udhaar	udhaar entry 220
+udhaar	kaka ko maal udhaar 480
+udhaar	udhaar diya ramesh 260
+udhaar	baad me dega 500
+udhaar	udhaar 75
+udhaar	udhaar sale 1200
+udhaar	credit 650
+udhaar	udhaar se 90
+udhaar	ramesh baki 440
+udhaar	udhaar 30
+udhaar	udhaar par maal 380
+udhaar	credit sale 150
+udhaar	udhaar diya 800
+udhaar	baki wala 270
+udhaar	udhaar khata 520
+receipt	ramesh se 500 mila
+receipt	suresh ne 300 diya
+receipt	udhaar wapas 200
+receipt	payment received 1000
+receipt	jama 400
+receipt	vasooli 250
+receipt	paisa mila 600
+receipt	raju ne baki diya 350
+receipt	collection 800
+receipt	recovery 150
+receipt	ramesh ne udhaar chukaya 500
+receipt	suresh se cash mila 700
+receipt	jama hua 220
+receipt	paisa aaya 480
+receipt	baki ka paisa mila 260
+receipt	vasool 900
+receipt	receipt 120
+receipt	customer se 300 mila
+receipt	udhaar vasool 550
+receipt	jama 1000
+receipt	mohan ne 200 diya
+receipt	paisa wapas mila 650
+receipt	vasooli hui 340
+receipt	dukan ka jama 450
+receipt	ramesh se 800 mila
+receipt	baki vasool 130
+receipt	udhaar se paisa mila 610
+purchase	maal kharida 2000
+purchase	stock 1500
+purchase	wholesale se saman 3500
+purchase	kharidari 800
+purchase	saman laya 1200
+purchase	dukan ka maal 4500
+purchase	supplier ko diya 3000
+purchase	purchase 2500
+purchase	naya stock 1800
+purchase	maal aaya 2200
+purchase	kharida 600
+purchase	stock purchase 4000
+purchase	saman kharida 950
+purchase	wholesale 5000
+purchase	maal kharidne pe 1600
+purchase	inventory 700
+purchase	dukan ke liye saman 2800
+purchase	kharidari ki 1100
+purchase	supplier payment 3200
+purchase	naya maal 1400
+purchase	stock laya 2600
+purchase	saman 350
+purchase	kharida maal 1900
+purchase	purchase stock 4200
+purchase	wholesale se 2400
+purchase	maal mangwaya 2750
+transport	tempo bhada 300
+transport	rickshaw 60
+transport	auto ka kiraya 80
+transport	delivery charge 150
+transport	gaadi bhada 250
+transport	transport 400
+transport	tempo 500
+transport	bike petrol 120
+transport	diesel 800
+transport	petrol 300
+transport	gaadi ka kiraya 200
+transport	loading 100
+transport	unloading 80
+transport	delivery boy 150
+transport	auto 50
+transport	tempo bhada 700
+transport	travel 250
+transport	bus 40
+transport	train ticket 320
+transport	petrol dalwaya 450
+transport	transport kharcha 350
+transport	truck bhada 900
+transport	rickshaw bhada 70
+transport	courier 90
+transport	petrol 200
+transport	gaadi se laya 330
+transport	bhada 480
+bills	bijli bill 2400
+bills	light bill 1800
+bills	rent 8000
+bills	kiraya 6000
+bills	water bill 400
+bills	mobile recharge 299
+bills	internet bill 700
+bills	gas cylinder 900
+bills	dukan ka kiraya 5000
+bills	electricity 1500
+bills	bill bhara 2200
+bills	bijli ka bill 3200
+bills	rent diya 7000
+bills	shop rent 6500
+bills	recharge 199
+bills	wifi bill 800
+bills	bijli 950
+bills	kiraya diya 5500
+bills	gas 850
+bills	bill payment 1200
+bills	mobile bill 450
+bills	dukan rent 7500
+bills	bijli bill bhara 2800
+bills	water 250
+bills	internet 600
+bills	bijli ka 1650
+bills	makaan kiraya 6200
+wages	mazdoori 700
+wages	helper ko diya 500
+wages	salary 8000
+wages	naukar ki tankha 6000
+wages	staff salary 4000
+wages	mazdoor ko 600
+wages	worker payment 900
+wages	tankha 5500
+wages	helper salary 3000
+wages	daily wage 450
+wages	naukar ko 5000
+wages	mazdoori di 800
+wages	staff ko salary 7000
+wages	labour 350
+wages	chhokra 200
+wages	helper 400
+wages	salary di 6500
+wages	tankha di 5200
+wages	mazdoori 950
+wages	worker ko diya 1100
+wages	staff payment 4500
+wages	naukar 3800
+wages	wages 750
+wages	mazdoor 1000
+wages	salary payment 6000
+wages	mazdoori ka 680
+wages	helper ko 350 diya

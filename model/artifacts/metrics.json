@@ -1,0 +1,143 @@
+{
+  "rows": 64,
+  "accuracy": 0.9688,
+  "macro_f1": 0.9687,
+  "abstained": 4,
+  "abstain_below": 0.45,
+  "per_class": {
+    "bills": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "purchase": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "receipt": {
+      "precision": 0.875,
+      "recall": 0.875,
+      "f1": 0.875
+    },
+    "sale": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "transport": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "udhaar": {
+      "precision": 0.8889,
+      "recall": 1.0,
+      "f1": 0.9412
+    },
+    "upi_sale": {
+      "precision": 1.0,
+      "recall": 0.875,
+      "f1": 0.9333
+    },
+    "wages": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    }
+  },
+  "confusion": [
+    [
+      8,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      8,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      7,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      8,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      8,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      8,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      7,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      8
+    ]
+  ],
+  "labels": [
+    "bills",
+    "purchase",
+    "receipt",
+    "sale",
+    "transport",
+    "udhaar",
+    "upi_sale",
+    "wages"
+  ],
+  "training_rows": 216,
+  "weights_sha256": "518fd648049f8ee3a8f23f34e911c98b9c5967aac94b64f07f3dbdfb66356c54"
+}
