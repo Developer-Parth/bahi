@@ -15,6 +15,7 @@ const DEVICE_NAME = "counter";
 export default function App() {
   const [ready, setReady] = useState(false);
   const [merchantName, setMerchantName] = useState("");
+  const [joinId, setJoinId] = useState("");
   const [merchantId, setMerchantId] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -98,6 +99,31 @@ export default function App() {
       setToken(device.token);
       setAccounts(merchant.accounts);
       setReady(true);
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const joinShop = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const keys = await createDeviceKeys();
+      const device = await api.registerDevice(joinId.trim(), DEVICE_NAME, keys.publicPem);
+      const jwk = await crypto.subtle.exportKey("jwk", keys.privateKey);
+      await setMeta("merchant_id", joinId.trim());
+      await setMeta("device_id", device.device_id);
+      await setMeta("token", device.token);
+      await setMeta("private_key", JSON.stringify(jwk));
+      setMerchantId(joinId.trim());
+      setToken(device.token);
+      setAccounts(await api.accounts(device.token));
+      setParties(await api.parties(device.token));
+      setReady(true);
+      await refresh();
+      await doSync();
     } catch (err) {
       setError(String(err));
     } finally {
@@ -290,6 +316,17 @@ export default function App() {
           </button>
           {error && <p className="error">{error}</p>}
         </section>
+        <section className="card">
+          <h2>Join a shop</h2>
+          <p className="muted">
+            A second device on the same shop. Paste the shop id the other device shows under Parties; this device gets its own key and
+            only ever pushes signed entries.
+          </p>
+          <input value={joinId} onChange={(event) => setJoinId(event.target.value)} placeholder="shop id" />
+          <button onClick={joinShop} disabled={busy || joinId.trim().length < 32}>
+            Join this device
+          </button>
+        </section>
       </div>
     );
   }
@@ -437,6 +474,7 @@ export default function App() {
       {tab === "parties" && (
         <section className="card">
           <h2>Parties</h2>
+          <p className="muted">Shop id: {merchantId}</p>
           {parties.length === 0 && <p className="muted">No parties yet.</p>}
           {parties.map((party) => (
             <div key={party.id} className="row">
