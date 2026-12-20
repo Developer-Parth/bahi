@@ -1,5 +1,5 @@
-import weights from "../../../model/artifacts/note_model.json";
-import parity from "../../../model/artifacts/parity_vectors.json";
+import weights from "../model/note_model.json";
+import parity from "../model/parity_vectors.json";
 const MODEL = weights;
 export const KIND_BY_CATEGORY = {
     sale: "sale_cash",

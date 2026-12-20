@@ -1,0 +1,80 @@
+[
+  {
+    "text": "chai 40",
+    "probabilities": {
+      "bills": 0.018514,
+      "purchase": 0.019868,
+      "receipt": 0.02229,
+      "sale": 0.82927,
+      "transport": 0.027073,
+      "udhaar": 0.02277,
+      "upi_sale": 0.026661,
+      "wages": 0.033554
+    }
+  },
+  {
+    "text": "upi se 500 aaya",
+    "probabilities": {
+      "bills": 0.002665,
+      "purchase": 0.011067,
+      "receipt": 0.00513,
+      "sale": 0.003607,
+      "transport": 0.006938,
+      "udhaar": 0.001415,
+      "upi_sale": 0.967966,
+      "wages": 0.001212
+    }
+  },
+  {
+    "text": "ramesh ko udhaar 500",
+    "probabilities": {
+      "bills": 0.004356,
+      "purchase": 0.002997,
+      "receipt": 0.051462,
+      "sale": 0.005017,
+      "transport": 0.011251,
+      "udhaar": 0.903558,
+      "upi_sale": 0.005193,
+      "wages": 0.016165
+    }
+  },
+  {
+    "text": "bijli bill 2400",
+    "probabilities": {
+      "bills": 0.984516,
+      "purchase": 0.002043,
+      "receipt": 0.002531,
+      "sale": 0.003287,
+      "transport": 0.003261,
+      "udhaar": 0.001381,
+      "upi_sale": 0.001627,
+      "wages": 0.001354
+    }
+  },
+  {
+    "text": "petrol 200",
+    "probabilities": {
+      "bills": 0.011131,
+      "purchase": 0.011175,
+      "receipt": 0.013375,
+      "sale": 0.019659,
+      "transport": 0.921666,
+      "udhaar": 0.0078,
+      "upi_sale": 0.006565,
+      "wages": 0.008628
+    }
+  },
+  {
+    "text": "kuch bhi",
+    "probabilities": {
+      "bills": 0.088854,
+      "purchase": 0.135592,
+      "receipt": 0.12961,
+      "sale": 0.113804,
+      "transport": 0.191123,
+      "udhaar": 0.118465,
+      "upi_sale": 0.082776,
+      "wages": 0.139778
+    }
+  }
+]
