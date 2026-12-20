@@ -8,7 +8,7 @@ export type Party = {
   balance_minor: number;
 };
 
-const base = import.meta.env.VITE_API_URL ?? "";
+const base = import.meta.env.VITE_API_URL ?? "https://bahi-eozx.onrender.com";
 
 async function call<T>(path: string, init: RequestInit = {}, token?: string): Promise<T> {
   const headers: Record<string, string> = { "Content-Type": "application/json", ...(init.headers as Record<string, string>) };

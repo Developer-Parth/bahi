@@ -213,7 +213,7 @@ export default function App() {
 
   const resolve = async (id: string, resolution: string) => {
     if (!token) return;
-    await fetch(`${import.meta.env.VITE_API_URL ?? ""}/api/v1/attention/${id}/resolve`, {
+    await fetch(`${import.meta.env.VITE_API_URL ?? "https://bahi-eozx.onrender.com"}/api/v1/attention/${id}/resolve`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({ resolution }),
