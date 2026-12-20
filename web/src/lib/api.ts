@@ -25,15 +25,32 @@ export type Party = {
 
 const base = import.meta.env.VITE_API_URL ?? "https://bahi-eozx.onrender.com";
 
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 async function call<T>(path: string, init: RequestInit = {}, token?: string): Promise<T> {
   const headers: Record<string, string> = { "Content-Type": "application/json", ...(init.headers as Record<string, string>) };
   if (token) headers.Authorization = `Bearer ${token}`;
-  const response = await fetch(`${base}/api/v1${path}`, { ...init, headers });
-  if (!response.ok) {
-    const text = await response.text();
-    throw new Error(`${response.status}: ${text}`);
+  let lastError: unknown = new Error("request failed");
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    try {
+      const response = await fetch(`${base}/api/v1${path}`, { ...init, headers });
+      if (response.ok) return (await response.json()) as T;
+      const text = await response.text();
+      if ([502, 503, 504].includes(response.status) && attempt < 3) {
+        await sleep(2500 * (attempt + 1));
+        continue;
+      }
+      throw new Error(`${response.status}: ${text}`);
+    } catch (error) {
+      lastError = error;
+      if (attempt < 3 && error instanceof TypeError) {
+        await sleep(2500 * (attempt + 1));
+        continue;
+      }
+      throw error;
+    }
   }
-  return (await response.json()) as T;
+  throw lastError;
 }
 
 export const api = {
