@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import base64
+import csv
 import hashlib
 import random
 import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
@@ -76,6 +78,7 @@ def main() -> int:
     session.commit()
 
     seq = {counter.id: 0, phone.id: 0}
+    upi_rows: list[tuple[str, int, str]] = []
     now = datetime.now(timezone.utc)
     accepted = 0
     for day in range(21, -1, -1):
@@ -133,6 +136,8 @@ def main() -> int:
             }
             results = push(session, merchant, device, [{"payload": payload, "signature": sign(key, payload)}])
             accepted += 1 if results[0]["status"] == "accepted" else 0
+            if kind == "sale_upi":
+                upi_rows.append((occurred.date().isoformat(), amount, f"ref{len(upi_rows) + 1001}"))
 
     common = now - timedelta(days=3)
     duplicate_amount = 50000
@@ -157,10 +162,20 @@ def main() -> int:
         }
         push(session, merchant, device, [{"payload": payload, "signature": sign(key, payload)}])
 
+    statement = Path(__file__).resolve().parents[2] / "sample-statement.csv"
+    with statement.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["date", "amount", "ref", "narration"])
+        for date, amount, ref in upi_rows[:-1]:
+            writer.writerow([date, f"{amount / 100:.2f}", ref, "UPI received"])
+        writer.writerow([upi_rows[-1][0], f"{upi_rows[-1][1] / 100:.2f}", "ref9999", "UPI received"])
+        writer.writerow([(now - timedelta(days=1)).date().isoformat(), "777.00", "ref7777", "UPI received"])
+
     totals = merchant_totals(session, merchant.id)
     print(f"merchant {merchant.id} ({merchant.name})")
     print(f"entries accepted: {accepted + 2}, cash {totals['cash']} minor units")
     print(f"parties: {len(parties)}")
+    print(f"statement written to {statement} ({len(upi_rows) + 1} lines, one of them unmatched)")
     return 0
 
 
