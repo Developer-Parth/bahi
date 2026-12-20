@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { api, type Account, type Party } from "./lib/api";
+import { api, type Account, type Party, type StatementReport } from "./lib/api";
 import { canonicalBytes } from "./lib/canonical";
 import { createDeviceKeys, importPrivateKey, signPayload } from "./lib/crypto";
 import { db, getMeta, setMeta } from "./lib/db";
@@ -32,7 +32,7 @@ export default function App() {
   const [cash, setCash] = useState(0);
   const [counted, setCounted] = useState("");
   const [difference, setDifference] = useState<number | null>(null);
-  const [statement, setStatement] = useState<{ matched: number; unmatched_statement: number; unmatched_entries: number } | null>(null);
+  const [statement, setStatement] = useState<StatementReport | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -203,12 +203,60 @@ export default function App() {
   const importStatement = async (file: File) => {
     if (!token) return;
     const text = await file.text();
-    const result = await api.statement(token, text);
-    setStatement({
-      matched: result.matched.length,
-      unmatched_statement: result.unmatched_statement.length,
-      unmatched_entries: result.unmatched_entries.length,
+    setStatement(await api.statement(token, text));
+  };
+
+  const bookDifference = async () => {
+    if (!token || !merchantId || difference === null || difference === 0) return;
+    const jwk = await getMeta("private_key");
+    const deviceId = await getMeta("device_id");
+    if (!jwk || !deviceId) return;
+    const privateKey = await importPrivateKey(JSON.parse(jwk));
+    const accountsMap = accountsByKind(accounts);
+    const amountMinor = Math.abs(difference);
+    const cashId = accountsMap.cash.id;
+    const expenseId = accountsMap.expense.id;
+    const lines =
+      difference < 0
+        ? [
+            { account_id: expenseId, direction: "debit" as const, amount_minor: amountMinor },
+            { account_id: cashId, direction: "credit" as const, amount_minor: amountMinor },
+          ]
+        : [
+            { account_id: cashId, direction: "debit" as const, amount_minor: amountMinor },
+            { account_id: expenseId, direction: "credit" as const, amount_minor: amountMinor },
+          ];
+    const seq = Number((await getMeta("device_seq")) ?? "0") + 1;
+    await setMeta("device_seq", String(seq));
+    const payload = buildPayload({
+      id: crypto.randomUUID(),
+      merchantId,
+      deviceId,
+      deviceSeq: seq,
+      kind: "adjustment",
+      amountMinor,
+      note: `cash difference at close: counted ${counted}`,
+      lines,
+      occurredAtMs: Date.now(),
     });
+    const signature = await signPayload(privateKey, canonicalBytes(payload));
+    await db.entries.put({ id: payload.id, payload, signature, serverSeq: null, status: "pending" });
+    setCounted("");
+    setDifference(null);
+    await refresh();
+    if (navigator.onLine) await doSync();
+  };
+
+  const reverseDuplicate = async (item: { id: string; entry_ids: string[] }) => {
+    const rows = await Promise.all(item.entry_ids.map((entryId) => db.entries.get(entryId)));
+    const present = rows.filter(Boolean) as { id: string; payload: { occurred_at_ms: number } }[];
+    if (present.length < 2) {
+      await resolve(item.id, "dismissed");
+      return;
+    }
+    const newer = present.sort((a, b) => b.payload.occurred_at_ms - a.payload.occurred_at_ms)[0];
+    await reverse(newer.id);
+    await resolve(item.id, "duplicate");
   };
 
   const resolve = async (id: string, resolution: string) => {
@@ -278,7 +326,12 @@ export default function App() {
                 <p className="muted">{item.note}</p>
               </div>
               <div className="row-actions">
-                <button onClick={() => resolve(item.id, "keep_both")}>keep both</button>
+                {item.kind === "possible_duplicate" && (
+                  <button onClick={() => reverseDuplicate(item)}>reverse the newer one</button>
+                )}
+                <button className={item.kind === "possible_duplicate" ? "ghost" : ""} onClick={() => resolve(item.id, "keep_both")}>
+                  keep both
+                </button>
                 <button className="ghost" onClick={() => resolve(item.id, "dismissed")}>
                   dismiss
                 </button>
@@ -371,10 +424,12 @@ export default function App() {
           <p className="muted">Count the drawer. Any difference has to be booked with a reason.</p>
           <input value={counted} onChange={(event) => setCounted(event.target.value)} placeholder="counted cash ₹" />
           <button onClick={checkClose}>Check</button>
-          {difference !== null && (
-            <p className={difference === 0 ? "ok-text" : "error"}>
-              {difference === 0 ? "Drawer matches the ledger." : `Difference ${formatPaise(difference)}`}
-            </p>
+          {difference !== null && difference === 0 && <p className="ok-text">Drawer matches the ledger.</p>}
+          {difference !== null && difference !== 0 && (
+            <div>
+              <p className="error">Difference {formatPaise(difference)}</p>
+              <button onClick={bookDifference}>Book it as an adjustment</button>
+            </div>
           )}
         </section>
       )}
@@ -402,11 +457,39 @@ export default function App() {
           <p className="muted">Import the UPI statement CSV. Matching is exact ref, then same day, then ±3 days.</p>
           <input type="file" accept=".csv" onChange={(event) => event.target.files && importStatement(event.target.files[0])} />
           {statement && (
-            <ul className="plain">
-              <li>{statement.matched} matched</li>
-              <li>{statement.unmatched_statement} on the statement, not in the book</li>
-              <li>{statement.unmatched_entries} in the book, not on the statement</li>
-            </ul>
+            <>
+              <p className="ok-text">{statement.matched.length} matched</p>
+              {statement.unmatched_statement.length > 0 && (
+                <>
+                  <h3>On the statement, not in the book</h3>
+                  {statement.unmatched_statement.map((line) => (
+                    <div key={`${line.value_date}-${line.ref}-${line.amount_minor}`} className="row">
+                      <div>
+                        <strong>{formatPaise(line.amount_minor)}</strong>
+                        <p className="muted">
+                          {line.value_date} · {line.ref ?? "no ref"}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </>
+              )}
+              {statement.unmatched_entries.length > 0 && (
+                <>
+                  <h3>In the book, not on the statement</h3>
+                  {statement.unmatched_entries.map((entry) => (
+                    <div key={entry.id} className="row">
+                      <div>
+                        <strong>{formatPaise(entry.amount_minor)}</strong>
+                        <p className="muted">
+                          {entry.occurred_at} · {KIND_LABEL[entry.kind] ?? entry.kind} · {entry.note || "no note"}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </>
+              )}
+            </>
           )}
         </section>
       )}

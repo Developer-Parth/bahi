@@ -1,5 +1,20 @@
 export type Account = { id: string; kind: string; name: string; party_id: string | null };
 
+export type StatementLine = {
+  value_date: string;
+  amount_minor: number;
+  ref: string | null;
+  matched_entry_id: string | null;
+  match_kind: string | null;
+};
+
+export type StatementReport = {
+  statement_id: string;
+  matched: StatementLine[];
+  unmatched_statement: StatementLine[];
+  unmatched_entries: { id: string; occurred_at: string; amount_minor: number; kind: string; note: string }[];
+};
+
 export type Party = {
   id: string;
   name: string;
@@ -61,7 +76,7 @@ export const api = {
       token,
     ),
   statement: (token: string, csvText: string) =>
-    call<{ statement_id: string; matched: unknown[]; unmatched_statement: unknown[]; unmatched_entries: unknown[] }>(
+    call<StatementReport>(
       "/statements",
       { method: "POST", body: JSON.stringify({ source: "upi", filename: "statement.csv", csv_text: csvText }) },
       token,

@@ -204,17 +204,65 @@ export default function App() {
         if (!token)
             return;
         const text = await file.text();
-        const result = await api.statement(token, text);
-        setStatement({
-            matched: result.matched.length,
-            unmatched_statement: result.unmatched_statement.length,
-            unmatched_entries: result.unmatched_entries.length,
+        setStatement(await api.statement(token, text));
+    };
+    const bookDifference = async () => {
+        if (!token || !merchantId || difference === null || difference === 0)
+            return;
+        const jwk = await getMeta("private_key");
+        const deviceId = await getMeta("device_id");
+        if (!jwk || !deviceId)
+            return;
+        const privateKey = await importPrivateKey(JSON.parse(jwk));
+        const accountsMap = accountsByKind(accounts);
+        const amountMinor = Math.abs(difference);
+        const cashId = accountsMap.cash.id;
+        const expenseId = accountsMap.expense.id;
+        const lines = difference < 0
+            ? [
+                { account_id: expenseId, direction: "debit", amount_minor: amountMinor },
+                { account_id: cashId, direction: "credit", amount_minor: amountMinor },
+            ]
+            : [
+                { account_id: cashId, direction: "debit", amount_minor: amountMinor },
+                { account_id: expenseId, direction: "credit", amount_minor: amountMinor },
+            ];
+        const seq = Number((await getMeta("device_seq")) ?? "0") + 1;
+        await setMeta("device_seq", String(seq));
+        const payload = buildPayload({
+            id: crypto.randomUUID(),
+            merchantId,
+            deviceId,
+            deviceSeq: seq,
+            kind: "adjustment",
+            amountMinor,
+            note: `cash difference at close: counted ${counted}`,
+            lines,
+            occurredAtMs: Date.now(),
         });
+        const signature = await signPayload(privateKey, canonicalBytes(payload));
+        await db.entries.put({ id: payload.id, payload, signature, serverSeq: null, status: "pending" });
+        setCounted("");
+        setDifference(null);
+        await refresh();
+        if (navigator.onLine)
+            await doSync();
+    };
+    const reverseDuplicate = async (item) => {
+        const rows = await Promise.all(item.entry_ids.map((entryId) => db.entries.get(entryId)));
+        const present = rows.filter(Boolean);
+        if (present.length < 2) {
+            await resolve(item.id, "dismissed");
+            return;
+        }
+        const newer = present.sort((a, b) => b.payload.occurred_at_ms - a.payload.occurred_at_ms)[0];
+        await reverse(newer.id);
+        await resolve(item.id, "duplicate");
     };
     const resolve = async (id, resolution) => {
         if (!token)
             return;
-        await fetch(`${import.meta.env.VITE_API_URL ?? ""}/api/v1/attention/${id}/resolve`, {
+        await fetch(`${import.meta.env.VITE_API_URL ?? "https://bahi-eozx.onrender.com"}/api/v1/attention/${id}/resolve`, {
             method: "POST",
             headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
             body: JSON.stringify({ resolution }),
@@ -227,7 +275,7 @@ export default function App() {
     if (!token) {
         return (_jsxs("div", { className: "shell", children: [_jsx("header", { className: "top", children: _jsxs("div", { children: [_jsx("h1", { children: "Bahi" }), _jsx("p", { className: "muted", children: "A shop's day book that works with no network." })] }) }), _jsxs("section", { className: "card", children: [_jsx("h2", { children: "Start a shop" }), _jsx("p", { className: "muted", children: "This device gets its own key. Every entry you record is signed here before it syncs." }), _jsx("input", { value: merchantName, onChange: (event) => setMerchantName(event.target.value), placeholder: "Shop name" }), _jsx("button", { onClick: startShop, disabled: busy, children: busy ? "Setting up…" : "Create the shop" }), error && _jsx("p", { className: "error", children: error })] })] }));
     }
-    return (_jsxs("div", { className: "shell", children: [_jsxs("header", { className: "top", children: [_jsxs("div", { children: [_jsx("h1", { children: "Bahi" }), _jsxs("p", { className: "muted", children: ["Cash ", formatPaise(cash), " \u00B7 ", parties.length, " parties"] })] }), _jsx("button", { className: `pill ${online ? "ok" : "off"}`, onClick: doSync, children: online ? (pending ? `${pending} waiting` : "synced") : `offline · ${pending} waiting` })] }), _jsx("nav", { className: "tabs", children: ["today", "close", "parties", "reconcile"].map((item) => (_jsx("button", { className: tab === item ? "active" : "", onClick: () => setTab(item), children: item === "today" ? "Aaj" : item === "close" ? "Day close" : item === "parties" ? "Parties" : "Reconcile" }, item))) }), attention.length > 0 && (_jsxs("section", { className: "card attention", children: [_jsxs("h2", { children: [attention.length, " needs a look"] }), attention.map((item) => (_jsxs("div", { className: "row", children: [_jsxs("div", { children: [_jsx("strong", { children: item.kind.replace(/_/g, " ") }), _jsx("p", { className: "muted", children: item.note })] }), _jsxs("div", { className: "row-actions", children: [_jsx("button", { onClick: () => resolve(item.id, "keep_both"), children: "keep both" }), _jsx("button", { className: "ghost", onClick: () => resolve(item.id, "dismissed"), children: "dismiss" })] })] }, item.id)))] })), tab === "today" && (_jsxs(_Fragment, { children: [_jsxs("section", { className: "card", children: [_jsx("h2", { children: "New entry" }), _jsx("input", { className: "big", value: note, onChange: (event) => {
+    return (_jsxs("div", { className: "shell", children: [_jsxs("header", { className: "top", children: [_jsxs("div", { children: [_jsx("h1", { children: "Bahi" }), _jsxs("p", { className: "muted", children: ["Cash ", formatPaise(cash), " \u00B7 ", parties.length, " parties"] })] }), _jsx("button", { className: `pill ${online ? "ok" : "off"}`, onClick: doSync, children: online ? (pending ? `${pending} waiting` : "synced") : `offline · ${pending} waiting` })] }), _jsx("nav", { className: "tabs", children: ["today", "close", "parties", "reconcile"].map((item) => (_jsx("button", { className: tab === item ? "active" : "", onClick: () => setTab(item), children: item === "today" ? "Aaj" : item === "close" ? "Day close" : item === "parties" ? "Parties" : "Reconcile" }, item))) }), attention.length > 0 && (_jsxs("section", { className: "card attention", children: [_jsxs("h2", { children: [attention.length, " needs a look"] }), attention.map((item) => (_jsxs("div", { className: "row", children: [_jsxs("div", { children: [_jsx("strong", { children: item.kind.replace(/_/g, " ") }), _jsx("p", { className: "muted", children: item.note })] }), _jsxs("div", { className: "row-actions", children: [item.kind === "possible_duplicate" && (_jsx("button", { onClick: () => reverseDuplicate(item), children: "reverse the newer one" })), _jsx("button", { className: item.kind === "possible_duplicate" ? "ghost" : "", onClick: () => resolve(item.id, "keep_both"), children: "keep both" }), _jsx("button", { className: "ghost", onClick: () => resolve(item.id, "dismissed"), children: "dismiss" })] })] }, item.id)))] })), tab === "today" && (_jsxs(_Fragment, { children: [_jsxs("section", { className: "card", children: [_jsx("h2", { children: "New entry" }), _jsx("input", { className: "big", value: note, onChange: (event) => {
                                     setNote(event.target.value);
                                     const guess = parseNote(event.target.value);
                                     if (guess.kind !== "unknown")
@@ -236,7 +284,7 @@ export default function App() {
                                         setAmountText(String(guess.amountMinor / 100));
                                 }, placeholder: "chai 40, udhaar 500 ramesh, bijli bill 2400" }), _jsx("div", { className: "guess", children: parsed ? (_jsxs("span", { children: [CATEGORY_LABEL[parsed.category] ?? parsed.category, " \u00B7 ", Math.round(parsed.confidence * 100), "% sure \u00B7 runs on this device"] })) : (_jsx("span", { className: "muted", children: "type a note; the model on this device fills the rest" })) }), _jsxs("div", { className: "fields", children: [_jsx("select", { value: kind, onChange: (event) => setKind(event.target.value), children: Object.entries(KIND_LABEL)
                                             .filter(([value]) => value !== "reversal" && value !== "adjustment")
-                                            .map(([value, label]) => (_jsx("option", { value: value, children: label }, value))) }), _jsx("input", { value: amountText, onChange: (event) => setAmountText(event.target.value), placeholder: "amount \u20B9" }), (kind === "sale_credit" || kind === "receipt") && (_jsxs("select", { value: partyId ?? "", onChange: (event) => setPartyId(event.target.value), children: [_jsx("option", { value: "", children: "pick a party" }), parties.map((party) => (_jsx("option", { value: party.id, children: party.name }, party.id)))] }))] }), _jsx("button", { onClick: save, children: "Save entry" }), error && _jsx("p", { className: "error", children: error })] }), _jsxs("section", { className: "card", children: [_jsx("h2", { children: "Today" }), rows.length === 0 && _jsx("p", { className: "muted", children: "No entries yet." }), rows.map((row) => (_jsxs("div", { className: "row", children: [_jsxs("div", { children: [_jsx("strong", { children: formatPaise(row.payload.amount_minor) }), _jsxs("p", { className: "muted", children: [KIND_LABEL[row.payload.kind] ?? row.payload.kind, " \u00B7 ", row.payload.note || "no note", " \u00B7", " ", new Date(row.payload.occurred_at_ms).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })] })] }), _jsxs("div", { className: "row-actions", children: [_jsx("span", { className: `tag ${row.status}`, children: row.status }), row.payload.kind !== "reversal" && (_jsx("button", { className: "ghost", onClick: () => reverse(row.id), children: "reverse" }))] })] }, row.id)))] })] })), tab === "close" && (_jsxs("section", { className: "card", children: [_jsx("h2", { children: "Day close" }), _jsx("p", { className: "muted", children: "Count the drawer. Any difference has to be booked with a reason." }), _jsx("input", { value: counted, onChange: (event) => setCounted(event.target.value), placeholder: "counted cash \u20B9" }), _jsx("button", { onClick: checkClose, children: "Check" }), difference !== null && (_jsx("p", { className: difference === 0 ? "ok-text" : "error", children: difference === 0 ? "Drawer matches the ledger." : `Difference ${formatPaise(difference)}` }))] })), tab === "parties" && (_jsxs("section", { className: "card", children: [_jsx("h2", { children: "Parties" }), parties.length === 0 && _jsx("p", { className: "muted", children: "No parties yet." }), parties.map((party) => (_jsxs("div", { className: "row", children: [_jsxs("div", { children: [_jsx("strong", { children: party.name }), _jsx("p", { className: "muted", children: party.phone ?? "no phone" })] }), _jsx("strong", { children: formatPaise(party.balance_minor) })] }, party.id))), _jsx(NewParty, { token: token, onCreated: async () => setParties(await api.parties(token)) })] })), tab === "reconcile" && (_jsxs("section", { className: "card", children: [_jsx("h2", { children: "Statement" }), _jsx("p", { className: "muted", children: "Import the UPI statement CSV. Matching is exact ref, then same day, then \u00B13 days." }), _jsx("input", { type: "file", accept: ".csv", onChange: (event) => event.target.files && importStatement(event.target.files[0]) }), statement && (_jsxs("ul", { className: "plain", children: [_jsxs("li", { children: [statement.matched, " matched"] }), _jsxs("li", { children: [statement.unmatched_statement, " on the statement, not in the book"] }), _jsxs("li", { children: [statement.unmatched_entries, " in the book, not on the statement"] })] }))] })), _jsx("footer", { className: "foot", children: _jsx("span", { className: "muted", children: lastSynced ? `last synced ${new Date(lastSynced).toLocaleTimeString("en-IN")}` : "not synced yet" }) })] }));
+                                            .map(([value, label]) => (_jsx("option", { value: value, children: label }, value))) }), _jsx("input", { value: amountText, onChange: (event) => setAmountText(event.target.value), placeholder: "amount \u20B9" }), (kind === "sale_credit" || kind === "receipt") && (_jsxs("select", { value: partyId ?? "", onChange: (event) => setPartyId(event.target.value), children: [_jsx("option", { value: "", children: "pick a party" }), parties.map((party) => (_jsx("option", { value: party.id, children: party.name }, party.id)))] }))] }), _jsx("button", { onClick: save, children: "Save entry" }), error && _jsx("p", { className: "error", children: error })] }), _jsxs("section", { className: "card", children: [_jsx("h2", { children: "Today" }), rows.length === 0 && _jsx("p", { className: "muted", children: "No entries yet." }), rows.map((row) => (_jsxs("div", { className: "row", children: [_jsxs("div", { children: [_jsx("strong", { children: formatPaise(row.payload.amount_minor) }), _jsxs("p", { className: "muted", children: [KIND_LABEL[row.payload.kind] ?? row.payload.kind, " \u00B7 ", row.payload.note || "no note", " \u00B7", " ", new Date(row.payload.occurred_at_ms).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })] })] }), _jsxs("div", { className: "row-actions", children: [_jsx("span", { className: `tag ${row.status}`, children: row.status }), row.payload.kind !== "reversal" && (_jsx("button", { className: "ghost", onClick: () => reverse(row.id), children: "reverse" }))] })] }, row.id)))] })] })), tab === "close" && (_jsxs("section", { className: "card", children: [_jsx("h2", { children: "Day close" }), _jsx("p", { className: "muted", children: "Count the drawer. Any difference has to be booked with a reason." }), _jsx("input", { value: counted, onChange: (event) => setCounted(event.target.value), placeholder: "counted cash \u20B9" }), _jsx("button", { onClick: checkClose, children: "Check" }), difference !== null && difference === 0 && _jsx("p", { className: "ok-text", children: "Drawer matches the ledger." }), difference !== null && difference !== 0 && (_jsxs("div", { children: [_jsxs("p", { className: "error", children: ["Difference ", formatPaise(difference)] }), _jsx("button", { onClick: bookDifference, children: "Book it as an adjustment" })] }))] })), tab === "parties" && (_jsxs("section", { className: "card", children: [_jsx("h2", { children: "Parties" }), parties.length === 0 && _jsx("p", { className: "muted", children: "No parties yet." }), parties.map((party) => (_jsxs("div", { className: "row", children: [_jsxs("div", { children: [_jsx("strong", { children: party.name }), _jsx("p", { className: "muted", children: party.phone ?? "no phone" })] }), _jsx("strong", { children: formatPaise(party.balance_minor) })] }, party.id))), _jsx(NewParty, { token: token, onCreated: async () => setParties(await api.parties(token)) })] })), tab === "reconcile" && (_jsxs("section", { className: "card", children: [_jsx("h2", { children: "Statement" }), _jsx("p", { className: "muted", children: "Import the UPI statement CSV. Matching is exact ref, then same day, then \u00B13 days." }), _jsx("input", { type: "file", accept: ".csv", onChange: (event) => event.target.files && importStatement(event.target.files[0]) }), statement && (_jsxs(_Fragment, { children: [_jsxs("p", { className: "ok-text", children: [statement.matched.length, " matched"] }), statement.unmatched_statement.length > 0 && (_jsxs(_Fragment, { children: [_jsx("h3", { children: "On the statement, not in the book" }), statement.unmatched_statement.map((line) => (_jsx("div", { className: "row", children: _jsxs("div", { children: [_jsx("strong", { children: formatPaise(line.amount_minor) }), _jsxs("p", { className: "muted", children: [line.value_date, " \u00B7 ", line.ref ?? "no ref"] })] }) }, `${line.value_date}-${line.ref}-${line.amount_minor}`)))] })), statement.unmatched_entries.length > 0 && (_jsxs(_Fragment, { children: [_jsx("h3", { children: "In the book, not on the statement" }), statement.unmatched_entries.map((entry) => (_jsx("div", { className: "row", children: _jsxs("div", { children: [_jsx("strong", { children: formatPaise(entry.amount_minor) }), _jsxs("p", { className: "muted", children: [entry.occurred_at, " \u00B7 ", KIND_LABEL[entry.kind] ?? entry.kind, " \u00B7 ", entry.note || "no note"] })] }) }, entry.id)))] }))] }))] })), _jsx("footer", { className: "foot", children: _jsx("span", { className: "muted", children: lastSynced ? `last synced ${new Date(lastSynced).toLocaleTimeString("en-IN")}` : "not synced yet" }) })] }));
 }
 function NewParty({ token, onCreated }) {
     const [name, setName] = useState("");

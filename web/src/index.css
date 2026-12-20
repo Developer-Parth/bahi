@@ -208,3 +208,12 @@ button.pill.off {
   text-align: center;
   margin-top: 18px;
 }
+
+h3 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin: 16px 0 4px;
+  font-weight: 600;
+}
