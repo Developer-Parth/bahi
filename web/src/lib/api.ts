@@ -1,0 +1,75 @@
+export type Account = { id: string; kind: string; name: string; party_id: string | null };
+
+export type Party = {
+  id: string;
+  name: string;
+  phone: string | null;
+  credit_limit_minor: number;
+  balance_minor: number;
+};
+
+const base = import.meta.env.VITE_API_URL ?? "";
+
+async function call<T>(path: string, init: RequestInit = {}, token?: string): Promise<T> {
+  const headers: Record<string, string> = { "Content-Type": "application/json", ...(init.headers as Record<string, string>) };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const response = await fetch(`${base}/api/v1${path}`, { ...init, headers });
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(`${response.status}: ${text}`);
+  }
+  return (await response.json()) as T;
+}
+
+export const api = {
+  createMerchant: (name: string) =>
+    call<{ merchant_id: string; name: string; currency: string; accounts: Account[] }>("/merchants", {
+      method: "POST",
+      body: JSON.stringify({ name }),
+    }),
+  registerDevice: (merchantId: string, name: string, publicKeyPem: string) =>
+    call<{ device_id: string; name: string; token: string }>(`/merchants/${merchantId}/devices`, {
+      method: "POST",
+      body: JSON.stringify({ name, public_key_pem: publicKeyPem }),
+    }),
+  accounts: (token: string) => call<Account[]>("/accounts", {}, token),
+  parties: (token: string) => call<Party[]>("/parties", {}, token),
+  createParty: (token: string, body: { name: string; phone?: string; credit_limit_minor: number }) =>
+    call<Party>("/parties", { method: "POST", body: JSON.stringify(body) }, token),
+  push: (token: string, entries: { payload: unknown; signature: string }[]) =>
+    call<{ results: { id: string; status: string; reason?: string; server_seq?: number }[] }>(
+      "/sync/push",
+      { method: "POST", body: JSON.stringify({ entries }) },
+      token,
+    ),
+  pull: (token: string, since: number) =>
+    call<{ entries: { payload: unknown; signature: string; server_seq: number }[]; attention: unknown[]; next_since: number }>(
+      `/sync/pull?since=${since}`,
+      {},
+      token,
+    ),
+  balances: (token: string) =>
+    call<{ cash_minor: number; bank_minor: number; receivable_minor: number; income_minor: number; expense_minor: number }>(
+      "/ledger/balances",
+      {},
+      token,
+    ),
+  dayClose: (token: string, untilMs: number, countedCashMinor: number) =>
+    call<{ expected_cash_minor: number; counted_cash_minor: number; difference_minor: number }>(
+      "/day-close/check",
+      { method: "POST", body: JSON.stringify({ until_ms: untilMs, counted_cash_minor: countedCashMinor }) },
+      token,
+    ),
+  statement: (token: string, csvText: string) =>
+    call<{ statement_id: string; matched: unknown[]; unmatched_statement: unknown[]; unmatched_entries: unknown[] }>(
+      "/statements",
+      { method: "POST", body: JSON.stringify({ source: "upi", filename: "statement.csv", csv_text: csvText }) },
+      token,
+    ),
+  entries: (token: string, limit = 40) =>
+    call<{ id: string; kind: string; amount_minor: number; occurred_at: string; note: string; device_id: string; server_seq: number; reverses_entry_id: string | null }[]>(
+      `/entries?limit=${limit}`,
+      {},
+      token,
+    ),
+};

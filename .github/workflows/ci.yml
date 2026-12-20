@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: bahi
+          POSTGRES_PASSWORD: bahi
+          POSTGRES_DB: bahi
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U bahi"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://bahi:bahi@localhost:5432/bahi
+      TEST_DATABASE_URL: postgresql+psycopg://bahi:bahi@localhost:5432/bahi
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r api/requirements-dev.txt
+      - name: Migrations apply to an empty database
+        working-directory: api
+        run: python -m alembic upgrade head
+      - name: Tests
+        working-directory: api
+        run: python -m pytest -q
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - working-directory: web
+        run: npm install --no-audit --no-fund
+      - working-directory: web
+        run: npm run build
+      - working-directory: web
+        run: npx vitest run

@@ -65,6 +65,6 @@ export function canonicalBytes(payload: EntryPayload): Uint8Array {
 }
 
 export async function payloadHash(payload: EntryPayload): Promise<Uint8Array> {
-  const digest = await crypto.subtle.digest("SHA-256", canonicalBytes(payload));
+  const digest = await crypto.subtle.digest("SHA-256", canonicalBytes(payload) as unknown as BufferSource);
   return new Uint8Array(digest);
 }

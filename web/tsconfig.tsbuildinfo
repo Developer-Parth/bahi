@@ -1,0 +1,1 @@
+{"root":["./src/App.tsx","./src/main.tsx","./src/lib/api.ts","./src/lib/canonical.ts","./src/lib/crypto.ts","./src/lib/db.ts","./src/lib/entries.ts","./src/lib/model.ts","./src/lib/money.ts","./src/lib/parity.test.ts","./src/lib/sync.ts"],"version":"5.9.3"}
